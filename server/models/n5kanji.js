@@ -1,4 +1,10 @@
+
 const mongoose = require("mongoose");
+
+const kanjiItemSchema = new mongoose.Schema(
+  {},
+  { strict: false }
+);
 
 const kanjiSchema = new mongoose.Schema({
   level: {
@@ -17,7 +23,7 @@ const kanjiSchema = new mongoose.Schema({
   },
 
   kanji: {
-    type: Array,
+    type: [kanjiItemSchema],
     required: true,
   },
 });

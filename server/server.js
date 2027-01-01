@@ -1,30 +1,47 @@
+
 const express = require("express");
 const mongoose = require("mongoose");
 const dns = require("dns");
+const cors = require("cors");
+const cookieParser = require("cookie-parser");
+
+require("dotenv").config();
+
 const Lesson = require("./models/Lesson");
 const Grammar = require("./models/n5grammar");
 const Kanji = require("./models/n5kanji");
-const cors = require("cors");
 
-require("dotenv").config();
+const authRoutes = require("./routes/authRoutes");
+const progressRoutes = require("./routes/progressRoutes");
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const app = express();
 
-app.use(cors());
+// Middleware
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  })
+);
+
 app.use(express.json());
+app.use(cookieParser());
 
+// API routes
+app.use("/api/auth", authRoutes);
+app.use("/api/progress", progressRoutes);
 
-
-
+// Backend health check
 app.get("/", (req, res) => {
-  res.send("Nihongo Journey backend is running!");
+  res.json({
+    message: "Nihongo Journey backend is running!",
+    status: "success",
+  });
 });
 
-
-
-
+// Get all vocabulary lessons
 app.get("/api/lessons/:level", async (req, res) => {
   try {
     const lessons = await Lesson.find({
@@ -33,13 +50,15 @@ app.get("/api/lessons/:level", async (req, res) => {
 
     res.json(lessons);
   } catch (error) {
+    console.error("Vocabulary error:", error.message);
+
     res.status(500).json({
       message: "Could not get lessons",
     });
   }
 });
 
-
+// Get one vocabulary lesson
 app.get("/api/lessons/:level/:lessonNumber", async (req, res) => {
   try {
     const lesson = await Lesson.findOne({
@@ -55,14 +74,15 @@ app.get("/api/lessons/:level/:lessonNumber", async (req, res) => {
 
     res.json(lesson);
   } catch (error) {
+    console.error("Vocabulary lesson error:", error.message);
+
     res.status(500).json({
       message: "Could not get lesson",
     });
   }
 });
 
-
-
+// Get all grammar lessons
 app.get("/api/grammar/:level", async (req, res) => {
   try {
     const grammar = await Grammar.find({
@@ -71,14 +91,15 @@ app.get("/api/grammar/:level", async (req, res) => {
 
     res.json(grammar);
   } catch (error) {
+    console.error("Grammar error:", error.message);
+
     res.status(500).json({
       message: "Could not get grammar lessons",
     });
   }
 });
 
-
-
+// Get one grammar lesson
 app.get("/api/grammar/:level/:lessonNumber", async (req, res) => {
   try {
     const grammar = await Grammar.findOne({
@@ -94,13 +115,15 @@ app.get("/api/grammar/:level/:lessonNumber", async (req, res) => {
 
     res.json(grammar);
   } catch (error) {
+    console.error("Grammar lesson error:", error.message);
+
     res.status(500).json({
       message: "Could not get grammar lesson",
     });
   }
 });
 
-
+// Get all kanji lessons
 app.get("/api/kanji/:level", async (req, res) => {
   try {
     const kanji = await Kanji.find({
@@ -109,14 +132,15 @@ app.get("/api/kanji/:level", async (req, res) => {
 
     res.json(kanji);
   } catch (error) {
+    console.error("Kanji error:", error.message);
+
     res.status(500).json({
       message: "Could not get kanji lessons",
     });
   }
 });
 
-
-
+// Get one kanji lesson
 app.get("/api/kanji/:level/:lessonNumber", async (req, res) => {
   try {
     const kanji = await Kanji.findOne({
@@ -132,14 +156,25 @@ app.get("/api/kanji/:level/:lessonNumber", async (req, res) => {
 
     res.json(kanji);
   } catch (error) {
+    console.error("Kanji lesson error:", error.message);
+
     res.status(500).json({
       message: "Could not get kanji lesson",
     });
   }
 });
 
+// Simple endpoint checks
+app.get("/api/health", (req, res) => {
+  res.json({
+    server: "running",
+    database: mongoose.connection.readyState === 1
+      ? "connected"
+      : "disconnected",
+  });
+});
 
-
+// Connect MongoDB and start server
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
@@ -150,5 +185,5 @@ mongoose
     });
   })
   .catch((error) => {
-    console.log("MongoDB connection error:", error.message);
+    console.error("MongoDB connection error:", error.message);
   });

@@ -1,7 +1,8 @@
-
 import Fuji from "../assets/Fujisanu.png";
 import Sakura from "../assets/new.png";
 import Torii from "../assets/toiri.png";
+import Castle from "../assets/castle.png";
+import Tokyo from "../assets/tokyo.png";
 
 const levels = {
   N5: {
@@ -10,22 +11,9 @@ const levels = {
     image: Sakura,
     primary: "#B83A3A",
     light: "#FCE9E7",
-    text:"日本語能力試験 N5",
-    level:"N5",
-    bg:"#FFF5F3",
-    continueLearning: {
-    category: "Vocabulary",
-    lesson: "Lesson 06",
-    title: "Daily Activities",
-    completed: 18,
-    total: 25,
-  },
-
-  todayGoal: {
-    completed: 15,
-    total: 20,
-    unit: "minutes",
-  },
+    text: "日本語能力試験 N5",
+    level: "N5",
+    bg: "#FFF5F3",
   },
 
   N4: {
@@ -34,22 +22,9 @@ const levels = {
     image: Fuji,
     primary: "#B87532",
     light: "#F6EDE1",
-    text:"日本語能力試験 N4",
-    level:"N4",
-    bg:"#FFF8EF",
-     continueLearning: {
-    category: "Vocabulary",
-    lesson: "Lesson 06",
-    title: "Daily Activities",
-    completed: 1,
-    total: 25,
-  },
-
-  todayGoal: {
-    completed: 10,
-    total: 20,
-    unit: "minutes",
-  },
+    text: "日本語能力試験 N4",
+    level: "N4",
+    bg: "#FFF8EF",
   },
 
   N3: {
@@ -58,23 +33,33 @@ const levels = {
     image: Torii,
     primary: "#35658A",
     light: "#E8F0F6",
-    text:"日本語能力試験 N3",
-    level:"N3",
-    bg:"#F2F7FA",
-
-    continueLearning: {
-    category: "Vocabulary",
-    lesson: "Lesson 06",
-    title: "Daily Activities",
-    completed: 10,
-    total: 25,
+    text: "日本語能力試験 N3",
+    level: "N3",
+    bg: "#F2F7FA",
   },
 
-  todayGoal: {
-    completed: 0,
-    total: 20,
-    unit: "minutes",
+  N2: {
+    title: "Advanced Japanese",
+    description:
+      "Develop advanced Japanese skills and understand complex expressions.",
+    image: Tokyo,
+    primary: "#596B8C",
+    light: "#E9EDF5",
+    text: "日本語能力試験 N2",
+    level: "N2",
+    bg: "#F3F5FA",
   },
+
+  N1: {
+    title: "Expert Japanese",
+    description:
+      "Master sophisticated Japanese expressions and advanced language comprehension.",
+    image: Castle,
+    primary: "#594C69",
+    light: "#EEEAF2",
+    text: "日本語能力試験 N1",
+    level: "N1",
+    bg: "#F5F2F7",
   },
 };
 

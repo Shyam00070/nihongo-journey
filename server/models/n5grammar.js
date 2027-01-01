@@ -1,4 +1,11 @@
+
 const mongoose = require("mongoose");
+
+// Create a schema for individual grammar items
+const grammarItemSchema = new mongoose.Schema(
+  {},
+  { strict: false }
+);
 
 const grammarSchema = new mongoose.Schema({
   level: {
@@ -17,7 +24,7 @@ const grammarSchema = new mongoose.Schema({
   },
 
   grammar: {
-    type: Array,
+    type: [grammarItemSchema],
     required: true,
   },
 });

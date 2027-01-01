@@ -1,10 +1,181 @@
-import levels from "../data/levels";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Navbar from "../components/Navbar";
+import {
+  ArrowRight,
+  BookOpen,
+  Brain,
+  CheckCircle2,
+  Clock,
+  GraduationCap,
+  Languages,
+  LoaderCircle,
+  RefreshCw,
+  Target,
+} from "lucide-react";
 
-function LevelPage({ level }) {
-  const data = levels[level];
+import Navbar from "../components/Navbar";
+import { useAuth } from "../context/authContext";
+import levels from "../data/levels";
+
+const API = "http://localhost:5000/api";
+
+const categories = [
+  {
+    name: "Vocabulary",
+    key: "vocabulary",
+    icon: BookOpen,
+    description: "Learn Japanese words and meanings.",
+    route: "vocabulary",
+  },
+  {
+    name: "Grammar",
+    key: "grammar",
+    icon: Languages,
+    description: "Understand Japanese sentence structures.",
+    route: "grammar",
+  },
+  {
+    name: "Kanji",
+    key: "kanji",
+    icon: Brain,
+    description: "Recognise and understand Japanese characters.",
+    route: "kanji",
+  },
+];
+
+const getArray = (response, possibleKeys = []) => {
+  if (Array.isArray(response)) return response;
+
+  for (const key of possibleKeys) {
+    if (Array.isArray(response?.[key])) {
+      return response[key];
+    }
+  }
+
+  return [];
+};
+
+const getItems = (lesson, category) => {
+  if (!lesson) return [];
+
+  if (category === "vocabulary") {
+    return Array.isArray(lesson.vocabulary) ? lesson.vocabulary : [];
+  }
+
+  if (category === "grammar") {
+    return Array.isArray(lesson.grammar) ? lesson.grammar : [];
+  }
+
+  if (category === "kanji") {
+    return Array.isArray(lesson.kanji) ? lesson.kanji : [];
+  }
+
+  return [];
+};
+
+const getTodayDate = () => {
+  const date = new Date();
+
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+};
+
+const getRecordDate = (record) => {
+  const dateValue =
+    record?.lastStudiedAt ||
+    record?.updatedAt ||
+    record?.completedAt ||
+    record?.createdAt;
+
+  if (!dateValue) return null;
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) return null;
+
+  return date;
+};
+
+const getLearnedCount = (records) => {
+  const learnedItems = new Set();
+
+  records.forEach((record) => {
+    const category = record.category || "unknown";
+
+    (record.items || []).forEach((item) => {
+      if (item.status === "learned" && item.itemId) {
+        learnedItems.add(`${category}-${item.itemId}`);
+      }
+    });
+  });
+
+  return learnedItems.size;
+};
+
+const PersonalSection = ({
+  user,
+  loading,
+  navigate,
+  children,
+  showLogin = true,
+}) => {
+  if (loading) {
+    if (!showLogin) return null;
+
+    return (
+      <div className="rounded-2xl border border-[#EAE4DE] bg-white p-6 text-center">
+        <LoaderCircle className="mx-auto mb-3 animate-spin text-[#B83A3A]" />
+        <p className="text-sm text-[#817873]">
+          Checking your account...
+        </p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    if (!showLogin) return null;
+
+    return (
+      <div className="rounded-2xl border border-[#EAE4DE] bg-white p-6 text-center">
+        <GraduationCap
+          size={32}
+          className="mx-auto mb-3 text-[#B83A3A]"
+        />
+
+        <h3 className="mb-2 text-lg font-semibold text-[#1F1F1F]">
+          Your learning journey starts here
+        </h3>
+
+        <p className="mx-auto mb-5 max-w-md text-sm text-[#817873]">
+          Log in to save your learning progress and continue your Japanese
+          lessons whenever you return.
+        </p>
+
+        <button
+          onClick={() => navigate("/login")}
+          className="rounded-full bg-[#B83A3A] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#962E2E]"
+        >
+          Login to continue
+        </button>
+      </div>
+    );
+  }
+
+  return children;
+};
+
+const LevelPage = ({ level }) => {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+
+  const data = levels[level];
+
+  const [dashboard, setDashboard] = useState(null);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState("");
 
   const scrollToContent = () => {
     document.getElementById("level-content")?.scrollIntoView({
@@ -12,766 +183,732 @@ function LevelPage({ level }) {
     });
   };
 
+  const fetchDashboard = useCallback(async () => {
+    if (!user || !level) {
+      setDashboard(null);
+      setDashboardLoading(false);
+      return;
+    }
+
+    try {
+      setDashboardLoading(true);
+      setDashboardError("");
+
+      const upperLevel = level.toUpperCase();
+
+      const endpoints = [
+        `${API}/progress/${upperLevel}`,
+        `${API}/lessons/${upperLevel}`,
+        `${API}/grammar/${upperLevel}`,
+        `${API}/kanji/${upperLevel}`,
+      ];
+
+      const responses = await Promise.all(
+        endpoints.map(async (url) => {
+          const response = await fetch(url, {
+            method: "GET",
+            credentials: "include",
+          });
+
+          if (!response.ok) {
+            throw new Error(`Request failed: ${url}`);
+          }
+
+          return response.json();
+        })
+      );
+
+      const progressRecords = getArray(responses[0], [
+        "progress",
+        "records",
+        "data",
+      ]);
+
+      const vocabularyLessons = getArray(responses[1], [
+        "lessons",
+        "data",
+      ]);
+
+      const grammarLessons = getArray(responses[2], [
+        "grammar",
+        "lessons",
+        "data",
+      ]);
+
+      const kanjiLessons = getArray(responses[3], [
+        "kanji",
+        "lessons",
+        "data",
+      ]);
+
+      const totals = {
+        vocabulary: vocabularyLessons.reduce(
+          (total, lesson) =>
+            total + getItems(lesson, "vocabulary").length,
+          0
+        ),
+
+        grammar: grammarLessons.reduce(
+          (total, lesson) =>
+            total + getItems(lesson, "grammar").length,
+          0
+        ),
+
+        kanji: kanjiLessons.reduce(
+          (total, lesson) =>
+            total + getItems(lesson, "kanji").length,
+          0
+        ),
+      };
+
+      const totalItems =
+        totals.vocabulary + totals.grammar + totals.kanji;
+
+      const learnedItems = getLearnedCount(progressRecords);
+
+      const percentage =
+        totalItems > 0
+          ? Math.min(100, Math.round((learnedItems / totalItems) * 100))
+          : 0;
+
+      // Find the most recently studied lesson.
+      const sortedRecords = [...progressRecords].sort((a, b) => {
+        const dateA = getRecordDate(a)?.getTime() || 0;
+        const dateB = getRecordDate(b)?.getTime() || 0;
+
+        return dateB - dateA;
+      });
+
+      const latestRecord = sortedRecords[0] || null;
+
+      let continueLearning = null;
+
+      if (latestRecord) {
+        const category = latestRecord.category || "vocabulary";
+
+        const lessonNumber = Number(latestRecord.lessonNumber);
+
+        const lessonCollections = {
+          vocabulary: vocabularyLessons,
+          grammar: grammarLessons,
+          kanji: kanjiLessons,
+        };
+
+        const matchingLesson = (
+          lessonCollections[category] || []
+        ).find(
+          (lesson) =>
+            Number(lesson.lessonNumber) === lessonNumber
+        );
+
+        const items = getItems(matchingLesson, category);
+
+        const completedCount = (latestRecord.items || []).filter(
+          (item) => item.status === "learned"
+        ).length;
+
+        continueLearning = {
+          category,
+          lessonNumber,
+          title:
+            matchingLesson?.title ||
+            `Lesson ${String(lessonNumber).padStart(2, "0")}`,
+          completed: completedCount,
+          total: items.length,
+        };
+      }
+
+      // Count items learned today.
+      const today = getTodayDate();
+      const todayItems = new Set();
+
+      progressRecords.forEach((record) => {
+        (record.items || []).forEach((item) => {
+          if (item.status !== "learned" || !item.itemId) return;
+
+          const updatedDate = item.updatedAt
+            ? new Date(item.updatedAt)
+            : getRecordDate(record);
+
+          if (
+            updatedDate &&
+            !Number.isNaN(updatedDate.getTime())
+          ) {
+            const itemDate = [
+              updatedDate.getFullYear(),
+              String(updatedDate.getMonth() + 1).padStart(2, "0"),
+              String(updatedDate.getDate()).padStart(2, "0"),
+            ].join("-");
+
+            if (itemDate === today) {
+              todayItems.add(
+                `${record.category}-${item.itemId}`
+              );
+            }
+          }
+        });
+      });
+
+      setDashboard({
+        progressRecords,
+        totals,
+        totalItems,
+        learnedItems,
+        percentage,
+        continueLearning,
+        todayCompleted: todayItems.size,
+        todayTarget: 20,
+      });
+    } catch (error) {
+      console.error("Dashboard loading error:", error);
+      setDashboardError(
+        "Unable to load your learning progress. Please try again."
+      );
+    } finally {
+      setDashboardLoading(false);
+    }
+  }, [user, level]);
+
+  useEffect(() => {
+    if (!authLoading) {
+      fetchDashboard();
+    }
+  }, [authLoading, fetchDashboard]);
+
+  if (!data) {
+    return (
+      <>
+        <Navbar />
+        <div className="mx-auto max-w-7xl px-6 py-20 text-center">
+          <h2 className="text-2xl font-semibold text-[#1F1F1F]">
+            Level information not found.
+          </h2>
+          <button
+            onClick={() => navigate("/")}
+            className="mt-5 rounded-full bg-[#B83A3A] px-6 py-2.5 text-white"
+          >
+            Go Home
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  const continueLearning = dashboard?.continueLearning;
+
+  const todayPercentage = dashboard
+    ? Math.min(
+        100,
+        Math.round(
+          (dashboard.todayCompleted / dashboard.todayTarget) * 100
+        )
+      )
+    : 0;
+
+  const continueRoute = continueLearning
+    ? `/${continueLearning.category}/${level.toLowerCase()}`
+    : `/vocabulary/${level.toLowerCase()}`;
+
   return (
     <>
       <Navbar />
-      <div className="h-screen bg-[#F8F6F2] relative overflow-hidden">
-        <div
-          className="
-            relative z-10
-            w-[50%] px-20 py-10
 
-            max-md:w-full
-            max-md:px-6
-            max-md:py-10
-          "
-        >
-          <p className="font-bold text-lg" style={{ color: data.primary }}>
-            JLPT {level}
-          </p>
-
-          <span className="text-[#9A9690] text-sm">{data.text}</span>
-
-          <h1
-            className="
-              text-5xl font-bold text-[#1F1F1F] mt-3
-
-              max-md:text-3xl
-              max-md:leading-tight
-            "
-          >
-            {data.title}
-          </h1>
-
-          <p
-            className="
-              text-[#6B6863] text-lg mt-5 max-w-md
-
-              max-md:text-base
-              max-md:max-w-sm
-            "
-          >
-            {data.description}
-          </p>
-
-          <span
-            className="inline-flex items-center px-4 py-2 rounded-full
-                       font-semibold text-sm mt-6"
-            style={{
-              backgroundColor: data.light,
-              color: data.primary,
-            }}
-          >
-            Level {level}
-          </span>
-
-          <div
-            className="
-              flex gap-4 mt-6
-
-              max-md:flex-col
-              max-md:gap-3
-              max-md:items-start
-            "
-          >
-            <button
-              onClick={scrollToContent}
-              className="px-5 py-3 rounded-xl text-base font-semibold
-                         cursor-pointer transition-all duration-200
-                         hover:opacity-90 w-[180px] h-14"
-              style={{
-                backgroundColor: data.primary,
-                color: "#FFFFFF",
-              }}
-            >
-              Explore This Level
-            </button>
-
-            <button
-              onClick={() => navigate("/")}
-              className="px-5 py-3 rounded-xl text-base
-                         border border-[#D8D2CA]
-                         text-[#1F1F1F]
-                         cursor-pointer
-                         transition-colors duration-200
-                         hover:bg-white w-[190px] h-14"
-            >
-              Explore Other Levels
-            </button>
-          </div>
-
-          {level === "N5" && (
-            <>
-              <h3 className="inline-block bg-[#FCE9E7] px-5 py-3 rounded-xl text-lg font-semibold text-[#B83A3A] mt-6">
-                Start learning Japanese by mastering the characters
-              </h3>
-
-              <div className="flex gap-6 mt-6">
-                <button
-                  onClick={() => navigate("/hiragana")}
-                  className="
-                    h-[150px] w-[220px]
-                    rounded-xl
-                    border border-[#E8E2DA]
-                    bg-white/60
-                    flex flex-col items-center justify-center
-                    gap-2
-                    cursor-pointer
-                    transition-all duration-200
-                    hover:bg-[#FCE9E7]
-                    hover:border-[#F3D5D0]
-                    hover:shadow-md
-                    hover:-translate-y-1
-                  "
-                >
-                  <span className="text-4xl font-medium text-[#B83A3A]">
-                    あ
-                  </span>
-
-                  <span className="text-lg font-semibold text-[#1F1F1F]">
-                    Hiragana
-                  </span>
-
-                  <span className="text-sm text-[#6B6863]">
-                    Learn the basic characters
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => navigate("/katakana")}
-                  className="
-                    h-[150px] w-[220px]
-                    rounded-xl
-                    border border-[#E8E2DA]
-                    bg-white/60
-                    flex flex-col items-center justify-center
-                    gap-2
-                    cursor-pointer
-                    transition-all duration-200
-                    hover:bg-[#FCE9E7]
-                    hover:border-[#F3D5D0]
-                    hover:shadow-md
-                    hover:-translate-y-1
-                  "
-                >
-                  <span className="text-4xl font-medium text-[#B83A3A]">
-                    ア
-                  </span>
-
-                  <span className="text-lg font-semibold text-[#1F1F1F]">
-                    Katakana
-                  </span>
-
-                  <span className="text-sm text-[#6B6863]">
-                    Learn the basic characters
-                  </span>
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div
-        className="
-          absolute top-0 right-0 h-screen overflow-hidden
-
-          max-md:top-auto
-          max-md:bottom-0
-          max-md:right-0
-          max-md:w-full
-          max-md:h-[40%]
-        "
+      {/* HERO SECTION */}
+      <section
+        className="relative min-h-screen overflow-hidden"
+        style={{ backgroundColor: data.bg }}
       >
-        <img
-          src={data.image}
-          alt={data.title}
-          className="
-            w-fit max-h-fit object-cover mix-blend-multiply
+        <div className="absolute inset-0 flex justify-end">
+          <img
+            src={data.image}
+            alt={`${level} Japanese learning`}
+            className="h-full w-full object-cover object-center opacity-30 md:w-3/4 md:opacity-100"
+          />
 
-            max-md:w-full
-            max-md:h-full
-            max-md:object-contain
-            max-md:object-right
-          "
-        />
-      </div>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#FFF5F3] via-[#FFF5F3]/90 to-transparent" />
+        </div>
 
+        <div className="relative z-10 mx-12 flex min-h-[480px] max-w-7xl items-center  py-54 md:px-1">
+          <div className="max-w-xl">
+            <p
+              className="mb-4 text-sm font-semibold tracking-[0.2em]"
+              style={{ color: data.primary }}
+            >
+              {data.text}
+            </p>
+
+            <h1 className="mb-4 text-4xl font-bold leading-tight text-[#1F1F1F] md:text-6xl">
+              {data.title}
+            </h1>
+
+            <p className="mb-8 max-w-lg text-base leading-7 text-[#817873] md:text-lg">
+              {data.description}
+            </p>
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={scrollToContent}
+                className="flex items-center gap-2 rounded-full cursor-pointer px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+                style={{ backgroundColor: data.primary }}
+              >
+                Explore This Level
+                <ArrowRight size={17} />
+              </button>
+
+              <button
+                onClick={() => navigate("/")}
+                className="rounded-full border cursor-pointer border-[#D8CEC7] bg-white/70 px-6 py-3 text-sm font-semibold text-[#1F1F1F] transition hover:bg-white"
+              >
+                Explore Other Levels
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* MAIN LEARNING SECTION */}
       <section
         id="level-content"
-        className="
-          bg-[#F8F6F2]
-          min-h-screen
-          pt-12
-          pb-6
-
-          max-md:pt-8
-        "
+        className="bg-[#F8F6F2] px-5 py-14 md:px-10 md:py-20"
       >
-        <h2
-          className="
-            text-2xl font-bold ml-170
-
-            max-md:ml-0
-            max-md:text-xl
-            max-md:text-center
-            max-md:px-4
-          "
-          style={{ color: data.primary }}
-        >
-          Your {level} Learning Journey
-        </h2>
-
-        <p
-          className="
-            text-xl font-semibold text-[#1F1F1F] ml-185 mt-2
-
-            max-md:ml-0
-            max-md:text-base
-            max-md:text-center
-            max-md:px-4
-          "
-        >
-          Step up your skills
-        </p>
-
-        <div
-          className="
-            flex items-start mt-10 px-6
-
-            max-md:flex-col
-            max-md:px-4
-            max-md:mt-6
-          "
-        >
-          <aside
-            className="
-              hidden lg:block
-              w-[200px]
-              shrink-0
-              mr-4
-            "
-          >
-            <div
-              className="bg-white rounded-xl
-                         border border-[#E8E2DA]
-                         p-4
-                         min-h-[538px] cursor-pointer"
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-10">
+            <p
+              className="mb-2 text-xs font-bold uppercase tracking-[0.2em]"
+              style={{ color: data.primary }}
             >
-              <h2
-                className="text-lg font-bold mb-5"
-                style={{ color: data.primary }}
-              >
-                Learn
-              </h2>
+              Your learning space
+            </p>
 
-              <div className="flex flex-col gap-2 cursor-pointer">
-                <button
-                  className="w-full text-left px-3 py-2 rounded-lg
-                             text-sm font-medium
-                             transition-all duration-200 cursor-pointer"
-                             onClick={() => navigate(`/vocabulary/${level}`)}
-                  style={{
-                    backgroundColor: data.light,
-                    color: data.primary,
-                  }}
-                >
-                  📖 Vocabulary
-                </button>
-
-                <button
-                  className="w-full text-left px-3 py-2 rounded-lg
-                             text-sm font-medium text-[#6B6863]
-                             hover:bg-[#F8F6F2]
-                             transition-colors cursor-pointer"
-                             onClick={() => navigate(`/grammar/${level}`)}
-                >
-                  文&nbsp;&nbsp; Grammar
-                </button>
-
-                <button
-                  className="w-full text-left px-3 py-2 rounded-lg
-                             text-sm font-medium text-[#6B6863]
-                             hover:bg-[#F8F6F2]
-                             transition-colors cursor-pointer"
-                             onClick={() => navigate(`/kanji/${level}`)}
-                >
-                  漢&nbsp;&nbsp; Kanji
-                </button>
-              </div>
-
-              <div className="border-t border-[#E8E2DA] my-5" />
-
-              <div className="flex flex-col gap-2">
-                <button
-                  className="w-full text-left px-3 py-2 rounded-lg
-                             text-sm font-medium text-[#6B6863]
-                             hover:bg-[#F8F6F2]
-                             transition-colors cursor-pointer"
-                >
-                  🎯 Practice
-                </button>
-
-                <button
-                  className="w-full text-left px-3 py-2 rounded-lg
-                             text-sm font-medium text-[#6B6863]
-                             hover:bg-[#F8F6F2]
-                             transition-colors cursor-pointer"
-                >
-                  📊 Progress
-                </button>
-
-                <div className="border-t border-[#E8E2DA] my-5" />
-
-                <p
-                  className="text-xs font-semibold text-[#9A9690]
-                             uppercase tracking-wide mb-2 cursor-pointer"
-                >
-                  Levels
-                </p>
-
-                <div className="flex flex-col gap-2">
-                  {level !== "N5" && (
-                    <button
-                      onClick={() => navigate("/n5")}
-                      className="w-full text-left px-3 py-2 rounded-lg
-                                 text-sm font-medium text-[#6B6863]
-                                 hover:bg-[#F8F6F2]
-                                 transition-colors cursor-pointer"
-                    >
-                      🌱 N5 Level
-                    </button>
-                  )}
-
-                  {level !== "N4" && (
-                    <button
-                      onClick={() => navigate("/n4")}
-                      className="w-full text-left px-3 py-2 rounded-lg
-                                 text-sm font-medium text-[#6B6863]
-                                 hover:bg-[#F8F6F2]
-                                 transition-colors cursor-pointer"
-                    >
-                      🏔️ N4 Level
-                    </button>
-                  )}
-
-                  {level !== "N3" && (
-                    <button
-                      onClick={() => navigate("/n3")}
-                      className="w-full text-left px-3 py-2 rounded-lg
-                                 text-sm font-medium text-[#6B6863]
-                                 hover:bg-[#F8F6F2]
-                                 transition-colors cursor-pointer"
-                    >
-                      ⛩️ N3 Level
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          <div className="flex-1 min-w-0 w-full">
-            <div className="flex justify-center px-0">
-              <div
-                className="
-                  w-full max-w-5xl
-                  bg-white rounded-2xl
-                  p-6 shadow-sm
-                  border border-[#E8E2DA]
-
-                  max-md:p-4
-                "
-              >
-                <h2
-                  className="text-lg font-semibold"
-                  style={{ color: data.primary }}
-                >
-                  Your {level} Progress
-                </h2>
-
-                <div
-                  className="
-                    w-full h-3
-                    bg-[#E8E5E1]
-                    rounded-full
-                    mt-4
-                    overflow-hidden
-
-                    max-md:h-2.5
-                  "
-                >
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: "50%",
-                      backgroundColor: data.primary,
-                    }}
-                  />
-                </div>
-
-                <div
-                  className="
-                    flex justify-between
-                    mt-2
-                    text-sm text-[#6B6863]
-
-                    max-md:text-xs
-                  "
-                >
-                  <span>50% completed</span>
-                  <span>Keep going!</span>
-                </div>
-              </div>
-            </div>
-
-            <h2
-              className="
-                text-xl font-semibold
-                text-[#1F1F1F]
-                text-center mt-10
-
-                max-md:text-lg
-                max-md:mt-8
-              "
-            >
-              What do you want to learn?
+            <h2 className="text-3xl font-bold text-[#1F1F1F] md:text-4xl">
+              Your {level} Learning Journey
             </h2>
 
-            <div
-              className="
-                sections
-                flex flex-col md:flex-row
-                justify-center
-                gap-6
-                mt-6
-                px-0
+            <p className="mt-3 text-[#817873]">
+              Step up your Japanese skills, one lesson at a time.
+            </p>
+          </div>
 
-                max-md:gap-4
-              "
-            >
-              <div
-                className="
-                  vocabulary
-                  h-36
-                  w-full md:w-80
-                  bg-[#FFFFFF]
-                  rounded-lg
-                  relative
-                  border border-[#E8E2DA]
-                  hover:-translate-y-1
-                  transition-all duration-200
-                  hover:shadow-md
-                "
-              >
-                <p className="text-2xl absolute left-3 top-2">📖</p>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[230px_1fr]">
+            {/* SIDEBAR */}
+            <aside className="h-fit rounded-2xl border border-[#EAE4DE] bg-white p-5">
+              <h3 className="mb-5 text-sm font-bold text-[#1F1F1F]">
+                Learning Menu
+              </h3>
 
-                <h3
-                  className="text-lg font-bold absolute left-14 top-4"
-                  style={{ color: data.primary }}
-                >
-                  Vocabulary
-                </h3>
+              <div className="space-y-2">
+                {categories.map((category) => {
+                  const Icon = category.icon;
 
-                <span
-                  className="px-3 h-6 rounded-full font-semibold text-xs
-                             absolute top-4 right-3
-                             flex items-center justify-center"
-                  style={{
-                    backgroundColor: data.light,
-                    color: data.primary,
-                  }}
-                >
-                  Level {level}
-                </span>
+                  return (
+                    <button
+                      key={category.key}
+                      onClick={() =>
+                        navigate(
+                          `/${category.route}/${level.toLowerCase()}`
+                        )
+                      }
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-[#514B47] transition hover:bg-[#F8F2EF] hover:text-[#B83A3A]"
+                    >
+                      <Icon size={18} />
+                      {category.name}
+                      <ArrowRight size={15} className="ml-auto" />
+                    </button>
+                  );
+                })}
 
-                <p
-                  className="
-                    absolute left-5 top-16
-                    text-sm text-[#6B6863]
+                {level === "N5" && (
+                  <>
+                    <div className="my-3 border-t border-[#EEE8E2]" />
 
-                    max-md:pr-4
-                  "
-                >
-                  Learn useful Japanese words
-                </p>
+                    <button
+                      onClick={() => navigate("/hiragana")}
+                      className="w-full cursor-pointer rounded-xl px-3 py-3 text-left text-sm text-[#514B47] transition hover:bg-[#F8F2EF]"
+                    >
+                      あ Hiragana
+                    </button>
 
-                <button
-                onClick={() => navigate(`/vocabulary/${level}`)}
-                  className="absolute bottom-3 right-4
-                             text-sm font-semibold cursor-pointer"
-                  style={{ color: data.primary }}
-                >
-                  Start Learning →
-                </button>
+                    <button
+                      onClick={() => navigate("/katakana")}
+                      className="w-full cursor-pointer rounded-xl px-3 py-3 text-left text-sm text-[#514B47] transition hover:bg-[#F8F2EF]"
+                    >
+                      ア Katakana
+                    </button>
+                  </>
+                )}
               </div>
 
-              <div
-                className="
-                  vocabulary
-                  h-36
-                  w-full md:w-80
-                  bg-[#FFFFFF]
-                  rounded-lg
-                  relative
-                  border border-[#E8E2DA]
-                  hover:-translate-y-1
-                  transition-all duration-200
-                  hover:shadow-md
-                "
-              >
-                <p className="text-2xl absolute left-3 top-2">文</p>
+              <div className="my-5 border-t border-[#EEE8E2]" />
 
-                <h3
-                  className="text-lg font-bold absolute left-14 top-4"
-                  style={{ color: data.primary }}
-                >
-                  Grammar
-                </h3>
+              <h3 className="mb-3 text-sm font-bold text-[#1F1F1F]">
+                Other Levels
+              </h3>
 
-                <span
-                  className="px-3 h-6 rounded-full font-semibold text-xs
-                             absolute top-4 right-3
-                             flex items-center justify-center"
-                  style={{
-                    backgroundColor: data.light,
-                    color: data.primary,
-                  }}
-                >
-                  Level {level}
-                </span>
-
-                <p
-                  className="
-                    absolute left-5 top-16
-                    text-sm text-[#6B6863]
-
-                    max-md:pr-4
-                  "
-                >
-                  Understand sentence structures and rules
-                </p>
-
-                <button
-                  className="absolute bottom-3 right-4
-                             text-sm font-semibold cursor-pointer"
-                  style={{ color: data.primary }}
-                  onClick={() => navigate(`/grammar/${level}`)}
-                >
-                  Start Learning →
-                </button>
-              </div>
-
-              <div
-                className="
-                  vocabulary
-                  h-36
-                  w-full md:w-80
-                  bg-[#FFFFFF]
-                  rounded-lg
-                  relative
-                  border border-[#E8E2DA]
-                  hover:-translate-y-1
-                  hover:shadow-md
-                  transition-all duration-200
-                "
-              >
-                <p className="text-2xl absolute left-3 top-2">漢</p>
-
-                <h3
-                  className="text-lg font-bold absolute left-14 top-4"
-                  style={{ color: data.primary }}
-                >
-                  Kanji
-                </h3>
-
-                <span
-                  className="px-3 h-6 rounded-full font-semibold text-xs
-                             absolute top-4 right-3
-                             flex items-center justify-center"
-                  style={{
-                    backgroundColor: data.light,
-                    color: data.primary,
-                  }}
-                >
-                  Level {level}
-                </span>
-
-                <p
-                  className="
-                    absolute left-5 top-16
-                    text-sm text-[#6B6863]
-
-                    max-md:pr-4
-                  "
-                >
-                  Master kanji characters and their meanings
-                </p>
-
-                <button
-                  className="absolute bottom-3 right-4
-                             text-sm font-semibold cursor-pointer"
-                  style={{ color: data.primary }}
-                  onClick={() => navigate(`/kanji/${level}`)}
-                >
-                  Start Learning →
-                </button>
-              </div>
-            </div>
-
-            <div
-              className="
-                cards
-                flex flex-col xl:flex-row
-                justify-center
-                gap-6
-                mt-6
-                px-0
-
-                max-md:gap-4
-              "
-            >
-              <div
-                className="
-                  continue
-                  w-full xl:w-[680px]
-                  h-36
-                  bg-white
-                  px-5 py-3
-                  rounded-lg
-                  relative
-                  border border-[#E8E2DA]
-                  hover:-translate-y-1
-                  transition-all duration-200
-                  hover:shadow-md
-
-                  max-md:h-auto
-                  max-md:min-h-36
-                "
-              >
-                <h1
-                  className="text-xl font-bold"
-                  style={{ color: data.primary }}
-                >
-                  Continue Learning
-                </h1>
-
-                <p className="text-sm mt-2 text-[#1F1F1F]">
-                  {data.continueLearning.category} -{" "}
-                  {data.continueLearning.lesson}:{" "}
-                  {data.continueLearning.title}
-                </p>
-
-                <div
-                  className="
-                    w-[96%]
-                    h-[5px]
-                    bg-[#E8E5E1]
-                    rounded-full
-                    mt-4
-                    overflow-hidden
-
-                    max-md:w-full
-                  "
-                >
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${
-                        (data.continueLearning.completed /
-                          data.continueLearning.total) *
-                        100
-                      }%`,
-                      backgroundColor: data.primary,
-                    }}
-                  />
-                </div>
-
-                <div
-                  className="
-                    flex justify-between
-                    mt-2
-                    text-sm text-[#6B6863]
-                  "
-                >
-                  <span>
-                    {data.continueLearning.completed} /{" "}
-                    {data.continueLearning.total}
-                  </span>
-
+              <div className="space-y-1">
+                {["N5", "N4", "N3", "N2", "N1"].map((item) => (
                   <button
-                    className="font-semibold cursor-pointer"
-                    style={{ color: data.primary }}
+                    key={item}
+                    onClick={() =>
+                      navigate(`/${item.toLowerCase()}`)
+                    }
+                    className={`w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm transition ${
+                      item === level
+                        ? "font-semibold text-[#B83A3A]"
+                        : "text-[#817873] hover:bg-[#F8F2EF]"
+                    }`}
                   >
-                    Continue →
+                    {item} Japanese
+                    {item === level && (
+                      <CheckCircle2
+                        size={15}
+                        className="float-right mt-0.5"
+                      />
+                    )}
                   </button>
-                </div>
+                ))}
               </div>
+            </aside>
 
-              <div
-                className="
-                  today-goal
-                  w-full xl:w-76
-                  h-36
-                  bg-white
-                  px-5 py-3
-                  rounded-lg
-                  relative
-                  border border-[#E8E2DA]
-                  hover:-translate-y-1
-                  transition-all duration-200
-                  hover:shadow-md
-
-                  max-md:h-auto
-                  max-md:min-h-36
-                "
+            {/* DASHBOARD CONTENT */}
+            <main className="min-w-0 space-y-7">
+              {/* OVERALL PROGRESS */}
+              <PersonalSection
+                user={user}
+                loading={authLoading}
+                navigate={navigate}
               >
-                <h1
-                  className="text-xl font-bold"
-                  style={{ color: data.primary }}
-                >
-                  Today's Goal
-                </h1>
+                <div className="rounded-2xl border border-[#EAE4DE] bg-white p-6 md:p-8">
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="mb-1 text-sm text-[#817873]">
+                        Your overall progress
+                      </p>
 
-                <p className="text-sm text-[#6B6863] mt-3">
-                  {data.todayGoal.completed} /{" "}
-                  {data.todayGoal.total}{" "}
-                  {data.todayGoal.unit}
-                </p>
+                      <h3 className="text-2xl font-bold text-[#1F1F1F]">
+                        {dashboardLoading
+                          ? "Loading progress..."
+                          : `${dashboard?.percentage || 0}% completed`}
+                      </h3>
+                    </div>
 
-                <div
-                  className="
-                    w-full
-                    h-[5px]
-                    bg-[#E8E5E1]
-                    rounded-full
-                    mt-3
-                    overflow-hidden
-                  "
-                >
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${
-                        (data.todayGoal.completed /
-                          data.todayGoal.total) *
-                        100
-                      }%`,
-                      backgroundColor: data.primary,
-                    }}
-                  />
+                    <button
+                      onClick={fetchDashboard}
+                      disabled={dashboardLoading}
+                      className="flex items-center gap-2 cursor-pointer rounded-full border border-[#EAE4DE] px-4 py-2 text-sm text-[#817873] transition hover:bg-[#F8F6F2] disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        size={15}
+                        className={
+                          dashboardLoading ? "animate-spin" : ""
+                        }
+                      />
+                      Refresh
+                    </button>
+                  </div>
+
+                  {dashboardError ? (
+                    <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+                      {dashboardError}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="h-3 overflow-hidden rounded-full bg-[#F0ECE8]">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${
+                              dashboard?.percentage || 0
+                            }%`,
+                            backgroundColor: data.primary,
+                          }}
+                        />
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm text-[#817873]">
+                        <span>
+                          {dashboardLoading
+                            ? "Calculating..."
+                            : `${dashboard?.learnedItems || 0} items learned`}
+                        </span>
+
+                        <span>
+                          {dashboardLoading
+                            ? " "
+                            : `${dashboard?.totalItems || 0} total items`}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </PersonalSection>
+
+              {/* CATEGORY CARDS */}
+              <div>
+                <div className="mb-5">
+                  <h3 className="text-xl font-bold text-[#1F1F1F]">
+                    Choose What to Learn
+                  </h3>
+
+                  <p className="mt-1 text-sm text-[#817873]">
+                    Build your Japanese skills through these learning
+                    categories.
+                  </p>
                 </div>
 
-                <p className="text-xs text-[#6B6863] mt-2">
-                  Keep going! 🔥
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {categories.map((category) => {
+                    const Icon = category.icon;
+
+                    return (
+                      <button
+                        key={category.key}
+                        onClick={() =>
+                          navigate(
+                            `/${category.route}/${level.toLowerCase()}`
+                          )
+                        }
+                        className="group rounded-2xl border border-[#EAE4DE] bg-white p-6 text-left transition hover:-translate-y-1 hover:shadow-md"
+                      >
+                        <div
+                          className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl"
+                          style={{
+                            backgroundColor: data.light,
+                            color: data.primary,
+                          }}
+                        >
+                          <Icon size={23} />
+                        </div>
+
+                        <h4 className="mb-2 text-lg font-bold text-[#1F1F1F]">
+                          {category.name}
+                        </h4>
+
+                        <p className="mb-5 min-h-10 text-sm leading-6 text-[#817873]">
+                          {category.description}
+                        </p>
+
+                        <div
+                          className="flex items-center gap-2 cursor-pointer text-sm font-semibold"
+                          style={{ color: data.primary }}
+                        >
+                          Start Learning
+                          <ArrowRight
+                            size={16}
+                            className="transition group-hover:translate-x-1"
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* CONTINUE LEARNING AND TODAY'S GOAL */}
+              <PersonalSection
+                user={user}
+                loading={authLoading}
+              >
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                  {/* CONTINUE LEARNING */}
+                  <div className="rounded-2xl border border-[#EAE4DE] bg-white p-6">
+                    <div className="mb-5 flex items-center gap-3">
+                      <div
+                        className="flex h-10 w-10 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: data.light,
+                          color: data.primary,
+                        }}
+                      >
+                        <BookOpen size={20} />
+                      </div>
+
+                      <div>
+                        <h3 className="font-bold text-[#1F1F1F]">
+                          Continue Learning
+                        </h3>
+                        <p className="text-xs text-[#817873]">
+                          Pick up where you left off.
+                        </p>
+                      </div>
+                    </div>
+
+                    {dashboardLoading ? (
+                      <div className="flex items-center gap-2 py-5 text-sm text-[#817873]">
+                        <LoaderCircle
+                          size={17}
+                          className="animate-spin"
+                        />
+                        Loading your recent lesson...
+                      </div>
+                    ) : continueLearning ? (
+                      <>
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#B83A3A]">
+                          {continueLearning.category}
+                        </p>
+
+                        <h4 className="mb-2 text-lg font-bold text-[#1F1F1F]">
+                          {continueLearning.title}
+                        </h4>
+
+                        <p className="mb-4 text-sm text-[#817873]">
+                          Lesson{" "}
+                          {String(
+                            continueLearning.lessonNumber
+                          ).padStart(2, "0")}
+                        </p>
+
+                        <div className="mb-2 flex justify-between text-xs text-[#817873]">
+                          <span>Lesson progress</span>
+                          <span>
+                            {continueLearning.completed}/
+                            {continueLearning.total}
+                          </span>
+                        </div>
+
+                        <div className="mb-5 h-2 overflow-hidden rounded-full bg-[#F0ECE8]">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${
+                                continueLearning.total > 0
+                                  ? Math.min(
+                                      100,
+                                      (continueLearning.completed /
+                                        continueLearning.total) *
+                                        100
+                                    )
+                                  : 0
+                              }%`,
+                              backgroundColor: data.primary,
+                            }}
+                          />
+                        </div>
+
+                        <button
+                          onClick={() => navigate(continueRoute)}
+                          className="flex items-center gap-2 text-sm cursor-pointer font-semibold"
+                          style={{ color: data.primary }}
+                        >
+                          Continue Lesson
+                          <ArrowRight size={16} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <h4 className="mb-2 text-lg font-bold text-[#1F1F1F]">
+                          Start your learning journey
+                        </h4>
+
+                        <p className="mb-5 text-sm text-[#817873]">
+                          You haven't started a lesson in this level yet.
+                          Choose a category and begin learning.
+                        </p>
+
+                        <button
+                          onClick={() =>
+                            navigate(
+                              `/vocabulary/${level.toLowerCase()}`
+                            )
+                          }
+                          className="flex items-center gap-2 text-sm font-semibold"
+                          style={{ color: data.primary }}
+                        >
+                          Start First Lesson
+                          <ArrowRight size={16} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {/* TODAY'S GOAL */}
+                  <div className="rounded-2xl border border-[#EAE4DE] bg-white p-6">
+                    <div className="mb-5 flex items-center gap-3">
+                      <div
+                        className="flex h-10 w-10 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: data.light,
+                          color: data.primary,
+                        }}
+                      >
+                        <Target size={20} />
+                      </div>
+
+                      <div>
+                        <h3 className="font-bold text-[#1F1F1F]">
+                          Today's Goal
+                        </h3>
+
+                        <p className="text-xs text-[#817873]">
+                          Keep making progress every day.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mb-3 flex items-end gap-2">
+                      <span className="text-4xl font-bold text-[#1F1F1F]">
+                        {dashboardLoading
+                          ? "..."
+                          : dashboard?.todayCompleted || 0}
+                      </span>
+
+                      <span className="mb-1 text-sm text-[#817873]">
+                        / {dashboard?.todayTarget || 20} items learned
+                      </span>
+                    </div>
+
+                    <div className="mb-3 h-3 overflow-hidden rounded-full bg-[#F0ECE8]">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${todayPercentage}%`,
+                          backgroundColor: data.primary,
+                        }}
+                      />
+                    </div>
+
+                    <p className="text-sm text-[#817873]">
+                      {dashboardLoading
+                        ? "Calculating today's progress..."
+                        : todayPercentage >= 100
+                        ? "Great work! You've reached today's goal."
+                        : `Learn ${
+                            Math.max(
+                              0,
+                              (dashboard?.todayTarget || 20) -
+                                (dashboard?.todayCompleted || 0)
+                            )
+                          } more items to reach your goal.`}
+                    </p>
+
+                    <div className="mt-5 flex items-center gap-2 text-xs text-[#9A918B]">
+                      <Clock size={14} />
+                      Based on items marked as learned today.
+                    </div>
+                  </div>
+                </div>
+              </PersonalSection>
+
+              {/* BOTTOM MESSAGE */}
+              <div
+                className="rounded-2xl p-6 md:p-8"
+                style={{ backgroundColor: data.light }}
+              >
+                <h3 className="mb-2 text-xl font-bold text-[#1F1F1F]">
+                  一歩ずつ、前へ。
+                </h3>
+
+                <p className="max-w-2xl text-sm leading-7 text-[#625A55]">
+                  Every word you learn, every grammar pattern you
+                  understand, and every kanji you recognise brings you
+                  one step closer to mastering Japanese. Keep going!
                 </p>
               </div>
-            </div>
+            </main>
           </div>
         </div>
       </section>
     </>
   );
-}
+};
 
 export default LevelPage;

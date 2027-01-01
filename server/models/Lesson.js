@@ -5,8 +5,7 @@ const vocabularySchema = new mongoose.Schema(
     word: { type: String, required: true },
     reading: String,
     meanings: [String],
-  },
-  { _id: false }
+  }
 );
 
 const lessonSchema = new mongoose.Schema(
