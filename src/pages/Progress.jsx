@@ -15,7 +15,7 @@ import {
   Trophy,
 } from "lucide-react";
 
-const API = "http://localhost:5000/api";
+const API = import.meta.env.VITE_API_URL;
 
 const levels = ["N5", "N4", "N3", "N2", "N1"];
 

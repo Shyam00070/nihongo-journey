@@ -9,12 +9,19 @@ function Vocabulary() {
   const { level } = useParams();
   const navigate = useNavigate();
 
-  useEffect(() => {
-     fetch(`http://localhost:5000/api/lessons/${level}`)
-      .then((res) => res.json())
-      .then((data) => setLessons(data));
-  }, [level]);
-
+ useEffect(() => {
+  fetch(`${import.meta.env.VITE_API_URL}/lessons/${level}`)
+    .then((res) => {
+      if (!res.ok) {
+        throw new Error("Failed to fetch lessons");
+      }
+      return res.json();
+    })
+    .then((data) => setLessons(data))
+    .catch((error) => {
+      console.error("Error fetching lessons:", error);
+    });
+}, [level]);
   return (
     <div className="min-h-screen bg-[#F8F6F2]">
       <Navbar />

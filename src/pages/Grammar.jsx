@@ -8,12 +8,26 @@ function Grammar() {
   const [lessons, setLessons] = useState([]);
   const navigate = useNavigate();
 
-  useEffect(() => {
-      fetch(`http://localhost:5000/api/grammar/${level}`)
-      .then((res) => res.json())
-      .then((data) => setLessons(data));
-  }, [level]);
+useEffect(() => {
+  const fetchLessons = async () => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/grammar/${level}`
+      );
 
+      if (!response.ok) {
+        throw new Error("Unable to fetch Grammar lessons");
+      }
+
+      const data = await response.json();
+      setLessons(data);
+    } catch (err) {
+      console.error("Error fetching Grammar lessons:", err);
+    }
+  };
+
+  fetchLessons();
+}, [level]);
   return (
     <>
       <div className="min-h-screen bg-[#F8F6F2]">

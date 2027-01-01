@@ -9,11 +9,26 @@ function Kanji() {
   const [lessons, setLessons] = useState([]);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetch(`http://localhost:5000/api/kanji/${level}`)
-      .then((res) => res.json())
-      .then((data) => setLessons(data));
-  }, [level]);
+useEffect(() => {
+  const fetchLessons = async () => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/kanji/${level}`
+      );
+
+      if (!response.ok) {
+        throw new Error("Unable to fetch Kanji lessons");
+      }
+
+      const data = await response.json();
+      setLessons(data);
+    } catch (err) {
+      console.error("Error fetching Kanji lessons:", err);
+    }
+  };
+
+  fetchLessons();
+}, [level]);
 
   return (
     <>

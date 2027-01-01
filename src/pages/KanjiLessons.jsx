@@ -14,59 +14,61 @@ function KanjiLessons() {
   const [savingItem, setSavingItem] = useState(null);
 
   // Fetch Kanji lesson and saved progress
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setError("");
+useEffect(() => {
+  const fetchData = async () => {
+    try {
+      setError("");
 
-        const [lessonResponse, progressResponse] = await Promise.all([
-          fetch(
-            `http://localhost:5000/api/kanji/${level}/${lessonNumber}`
-          ),
-          fetch(`http://localhost:5000/api/progress/${level}`, {
-            credentials: "include",
-          }),
-        ]);
+      const [lessonResponse, progressResponse] = await Promise.all([
+        fetch(
+          `${import.meta.env.VITE_API_URL}/kanji/${level}/${lessonNumber}`
+        ),
 
-        if (!lessonResponse.ok) {
-          throw new Error("Unable to fetch Kanji lesson");
-        }
+        fetch(`${import.meta.env.VITE_API_URL}/progress/${level}`, {
+          credentials: "include",
+        }),
+      ]);
 
-        if (!progressResponse.ok) {
-          throw new Error("Unable to fetch saved progress");
-        }
-
-        const lessonData = await lessonResponse.json();
-        const progressData = await progressResponse.json();
-
-        setLesson(lessonData);
-
-        // Find saved progress for this Kanji lesson
-        const savedLesson = progressData.progress.find(
-          (record) =>
-            record.category === "kanji" &&
-            record.lessonNumber === Number(lessonNumber)
-        );
-
-        // Restore saved status for each Kanji
-        const savedStatuses = {};
-
-        if (savedLesson) {
-          savedLesson.items.forEach((item) => {
-            savedStatuses[item.itemId] = item.status;
-          });
-        }
-
-        setProgress(savedStatuses);
-
-      } catch (err) {
-        console.error("Fetch Kanji progress error:", err);
-        setError(err.message);
+      if (!lessonResponse.ok) {
+        throw new Error("Unable to fetch Kanji lesson");
       }
-    };
 
-    fetchData();
-  }, [level, lessonNumber]);
+      if (!progressResponse.ok) {
+        throw new Error("Unable to fetch saved progress");
+      }
+
+      const [lessonData, progressData] = await Promise.all([
+        lessonResponse.json(),
+        progressResponse.json(),
+      ]);
+
+      setLesson(lessonData);
+
+      // Find saved progress for this Kanji lesson
+      const savedLesson = (progressData.progress || []).find(
+        (record) =>
+          record.category === "kanji" &&
+          record.lessonNumber === Number(lessonNumber)
+      );
+
+      // Restore saved status for each Kanji
+      const savedStatuses = {};
+
+      if (savedLesson) {
+        savedLesson.items.forEach((item) => {
+          savedStatuses[item.itemId] = item.status;
+        });
+      }
+
+      setProgress(savedStatuses);
+    } catch (err) {
+      console.error("Fetch Kanji progress error:", err);
+      setError(err.message || "Unable to load Kanji lesson.");
+    }
+  };
+
+  fetchData();
+}, [level, lessonNumber]);
 
   // Expand or collapse Kanji details
   const handleClick = (id) => {

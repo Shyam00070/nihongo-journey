@@ -24,28 +24,34 @@ function GrammarLesson() {
 
         const [lessonResponse, progressResponse] = await Promise.all([
           fetch(
-            `http://localhost:5000/api/grammar/${level}/${lessonNumber}`
+            `${import.meta.env.VITE_API_URL}/grammar/${level}/${lessonNumber}`
           ),
-          fetch(`http://localhost:5000/api/progress/${level}`, {
-            credentials: "include",
-          }),
+
+          fetch(
+            `${import.meta.env.VITE_API_URL}/progress/${level}`,
+            {
+              credentials: "include",
+            }
+          ),
         ]);
 
         if (!lessonResponse.ok) {
-          throw new Error("Unable to fetch grammar lesson");
+          throw new Error("Unable to fetch Grammar lesson");
         }
 
         if (!progressResponse.ok) {
           throw new Error("Unable to fetch saved progress");
         }
 
-        const lessonData = await lessonResponse.json();
-        const progressData = await progressResponse.json();
+        const [lessonData, progressData] = await Promise.all([
+          lessonResponse.json(),
+          progressResponse.json(),
+        ]);
 
         setLesson(lessonData);
 
         // Find progress for this particular grammar lesson
-        const savedLesson = progressData.progress.find(
+        const savedLesson = (progressData.progress || []).find(
           (record) =>
             record.category === "grammar" &&
             record.lessonNumber === Number(lessonNumber)
@@ -61,10 +67,9 @@ function GrammarLesson() {
         }
 
         setProgress(savedStatuses);
-
       } catch (err) {
         console.error("Fetch grammar progress error:", err);
-        setError(err.message);
+        setError(err.message || "Unable to load Grammar lesson.");
       }
     };
 
@@ -83,7 +88,7 @@ function GrammarLesson() {
       setSavingItem(item._id);
 
       const response = await fetch(
-        "http://localhost:5000/api/progress/item",
+        `${import.meta.env.VITE_API_URL}/progress/item`,
         {
           method: "POST",
           headers: {
@@ -113,7 +118,6 @@ function GrammarLesson() {
         ...prev,
         [item._id]: status,
       }));
-
     } catch (err) {
       console.error("Update grammar progress error:", err);
       setError(err.message);
@@ -136,11 +140,9 @@ function GrammarLesson() {
 
   return (
     <div className="min-h-screen bg-[#F8F6F2]">
-
       <Navbar />
 
       <div className="p-12">
-
         <h1 className="text-4xl font-bold text-[#252220]">
           Lesson {lesson.lessonNumber}
         </h1>
@@ -160,14 +162,11 @@ function GrammarLesson() {
         )}
 
         <div className="mt-8">
-
           {lesson.grammar.map((item) => (
-
             <div
               key={item._id}
               className="mb-4 p-5 bg-[#F1ECE5] rounded-xl border border-[#E2D8CC]"
             >
-
               <h3 className="text-2xl font-bold text-[#252220]">
                 {item.pattern}
               </h3>
@@ -177,7 +176,6 @@ function GrammarLesson() {
               </p>
 
               <div className="flex items-center justify-between">
-
                 <p className="mt-3 text-[#252220]">
                   <span className="font-semibold">
                     Formation:
@@ -189,7 +187,6 @@ function GrammarLesson() {
                   onClick={() => handleClick(item._id)}
                   className="bg-[#F3D9D7] p-3 rounded-full text-[#B83A3A] cursor-pointer hover:bg-[#B83A3A] hover:text-[#F3D9D7] transition-colors duration-300"
                 >
-
                   <ChevronDown
                     size={24}
                     className={`transition-transform duration-300 ${
@@ -198,15 +195,11 @@ function GrammarLesson() {
                         : ""
                     }`}
                   />
-
                 </div>
-
               </div>
 
               {/* Progress buttons */}
-
               <div className="flex flex-wrap gap-3 mt-5">
-
                 {[
                   { label: "Learning", value: "learning" },
                   { label: "Learned", value: "learned" },
@@ -215,7 +208,6 @@ function GrammarLesson() {
                     value: "needs_revision",
                   },
                 ].map((option) => (
-
                   <button
                     key={option.value}
                     type="button"
@@ -229,9 +221,7 @@ function GrammarLesson() {
                   >
                     {option.label}
                   </button>
-
                 ))}
-
               </div>
 
               {savingItem === item._id && (
@@ -241,21 +231,15 @@ function GrammarLesson() {
               )}
 
               {/* Expanded examples and notes */}
-
               {expandedItem === item._id && (
-
                 <div className="mt-5 pt-4 border-t border-[#E8E2DA]">
-
                   <h4 className="text-lg font-semibold text-[#B83A3A]">
                     Examples
                   </h4>
 
                   <div className="mt-3 space-y-4">
-
                     {item.examples?.map((example, index) => (
-
                       <div key={index}>
-
                         <p className="text-xl text-[#252220]">
                           {example.ja}
                         </p>
@@ -263,17 +247,12 @@ function GrammarLesson() {
                         <p className="text-[#756D68] mt-1">
                           {example.en}
                         </p>
-
                       </div>
-
                     ))}
-
                   </div>
 
                   {item.notes && (
-
                     <div className="mt-5">
-
                       <h4 className="text-lg font-semibold text-[#B83A3A]">
                         Notes
                       </h4>
@@ -281,23 +260,14 @@ function GrammarLesson() {
                       <p className="mt-2 text-[#756D68]">
                         {item.notes}
                       </p>
-
                     </div>
-
                   )}
-
                 </div>
-
               )}
-
             </div>
-
           ))}
-
         </div>
-
       </div>
-
     </div>
   );
 }

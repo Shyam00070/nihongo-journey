@@ -167,13 +167,15 @@ const googleLogin = async (req, res) => {
     if (!user) {
       user = await User.findOne({ email });
 
-      // Do not automatically link an existing password account
       if (user && !user.firebaseUid) {
-        return res.status(409).json({
-          message:
-            "An account already exists with this email. Log in using your password first.",
-        });
-      }
+  user.firebaseUid = decodedToken.uid;
+
+  user.authProviders = [
+    ...new Set([...(user.authProviders || []), "google"]),
+  ];
+
+  await user.save();
+}
 
       if (user && user.firebaseUid !== decodedToken.uid) {
         return res.status(409).json({

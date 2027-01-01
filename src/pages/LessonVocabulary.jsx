@@ -12,27 +12,29 @@ function LessonVocabulary() {
   const [error, setError] = useState("");
 
   // Fetch lesson vocabulary
-  useEffect(() => {
-    const fetchLesson = async () => {
-      try {
-        const response = await fetch(
-          `http://localhost:5000/api/lessons/${level}/${lessonNumber}`
-        );
+useEffect(() => {
+  const fetchLesson = async () => {
+    try {
+      setError("");
 
-        if (!response.ok) {
-          throw new Error("Unable to fetch lesson");
-        }
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/lessons/${level}/${lessonNumber}`
+      );
 
-        const data = await response.json();
-        setLesson(data);
-      } catch (err) {
-        console.error(err);
-        setError("Unable to load vocabulary lesson.");
+      if (!response.ok) {
+        throw new Error("Unable to fetch lesson");
       }
-    };
 
-    fetchLesson();
-  }, [level, lessonNumber]);
+      const data = await response.json();
+      setLesson(data);
+    } catch (err) {
+      console.error("Error fetching vocabulary lesson:", err);
+      setError("Unable to load vocabulary lesson.");
+    }
+  };
+
+  fetchLesson();
+}, [level, lessonNumber]);
 
   // Fetch previously saved progress
   useEffect(() => {
