@@ -8,6 +8,8 @@ import { useAuth } from "../context/authContext";
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 
+const API = import.meta.env.VITE_API_URL;
+
 function Login() {
   const navigate = useNavigate();
   const { setUser } = useAuth();
@@ -29,15 +31,12 @@ function Login() {
     }));
   };
 
-  // Shared function to retrieve the backend user
+  // Retrieve authenticated backend user
   const fetchAuthenticatedUser = async () => {
-    const userResponse = await fetch(
-      "http://localhost:5000/api/auth/me",
-      {
-        method: "GET",
-        credentials: "include",
-      }
-    );
+    const userResponse = await fetch(`${API}/auth/me`, {
+      method: "GET",
+      credentials: "include",
+    });
 
     const userData = await userResponse.json();
 
@@ -59,17 +58,14 @@ function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://localhost:5000/api/auth/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify(formData),
-        }
-      );
+      const response = await fetch(`${API}/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(formData),
+      });
 
       const data = await response.json();
 
@@ -78,9 +74,9 @@ function Login() {
       }
 
       await fetchAuthenticatedUser();
-
     } catch (error) {
-      setMessage(error.message);
+      console.error("Login error:", error);
+      setMessage(error.message || "Login failed");
     } finally {
       setLoading(false);
     }
@@ -92,27 +88,21 @@ function Login() {
     setLoading(true);
 
     try {
-      // Open Google account selection
       const result = await signInWithPopup(
         auth,
         googleProvider
       );
 
-      // Get Firebase ID token
       const idToken = await result.user.getIdToken();
 
-      // Send token to Express backend
-      const response = await fetch(
-        "http://localhost:5000/api/auth/google",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({ idToken }),
-        }
-      );
+      const response = await fetch(`${API}/auth/google`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ idToken }),
+      });
 
       const data = await response.json();
 
@@ -122,9 +112,7 @@ function Login() {
         );
       }
 
-      // Update global authentication state
       await fetchAuthenticatedUser();
-
     } catch (error) {
       console.error("Google login error:", error);
 
