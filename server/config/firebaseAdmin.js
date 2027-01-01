@@ -9,7 +9,9 @@ const {
   getAuth,
 } = require("firebase-admin/auth");
 
-const serviceAccount = require("./firebase-service-account.json");
+const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
+  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
+  : require("./firebase-service-account.json");
 
 const app =
   getApps().length === 0
@@ -21,3 +23,4 @@ const app =
 const auth = getAuth(app);
 
 module.exports = auth;
+
