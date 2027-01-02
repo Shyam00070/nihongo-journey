@@ -1,6 +1,5 @@
 
 import React, { useState } from "react";
-import { User } from "lucide-react";
 import Google from "../assets/google.png";
 import SakuraParticles from "../components/SakuraParticles";
 import { useNavigate } from "react-router-dom";
@@ -8,6 +7,9 @@ import { useAuth } from "../context/authContext";
 
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
+
+// Backend API URL
+const API = import.meta.env.VITE_API_URL;
 
 function Signup() {
   const navigate = useNavigate();
@@ -34,16 +36,11 @@ function Signup() {
   };
 
   // Retrieve authenticated user from backend
-const API = import.meta.env.VITE_API_URL;
-
-const fetchAuthenticatedUser = async () => {
-  const userResponse = await fetch(`${API}/auth/me`, {
-    method: "GET",
-    credentials: "include",
-  });
-
-  // Keep the rest of your existing code unchanged.
-};
+  const fetchAuthenticatedUser = async () => {
+    const userResponse = await fetch(`${API}/auth/me`, {
+      method: "GET",
+      credentials: "include",
+    });
 
     const userData = await userResponse.json();
 
@@ -69,16 +66,15 @@ const fetchAuthenticatedUser = async () => {
 
     setLoading(true);
 
-   const API = import.meta.env.VITE_API_URL;
-   try {
-  const response = await fetch(`${API}/auth/signup`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
-    body: JSON.stringify(formData),
-  });
+    try {
+      const response = await fetch(`${API}/auth/signup`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(formData),
+      });
 
       const data = await response.json();
 
@@ -103,7 +99,8 @@ const fetchAuthenticatedUser = async () => {
       }, 1200);
 
     } catch (error) {
-      setMessage(error.message);
+      console.error("Signup error:", error);
+      setMessage(error.message || "Signup failed.");
     } finally {
       setLoading(false);
     }
@@ -125,17 +122,14 @@ const fetchAuthenticatedUser = async () => {
       const idToken = await result.user.getIdToken();
 
       // Send token to Express backend
-   const API = import.meta.env.VITE_API_URL;
-
-   const response = await fetch(`${API}/auth/google`, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  credentials: "include",
-  body: JSON.stringify({ idToken }),
-});
-
+      const response = await fetch(`${API}/auth/google`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ idToken }),
+      });
 
       const data = await response.json();
 
