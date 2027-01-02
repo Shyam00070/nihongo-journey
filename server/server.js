@@ -18,9 +18,9 @@ dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const app = express();
 
-// 1. CORS configuration
 const allowedOrigins = [
   "http://localhost:5173",
+  "https://nihongo-journey-psi.vercel.app",
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 
