@@ -191,6 +191,7 @@ function Navbar() {
                       text-[#B83A3A] text-sm font-semibold
                       border border-[#B83A3A]
                       rounded-xl px-3 py-2
+                      cursor-pointer
                       hover:bg-[#F5E3E1]
                       transition-colors duration-300
                       disabled:opacity-50
