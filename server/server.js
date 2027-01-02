@@ -1,4 +1,3 @@
-
 const express = require("express");
 const mongoose = require("mongoose");
 const dns = require("dns");
@@ -18,15 +17,27 @@ dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const app = express();
 
+// 1. CORS configuration
 const allowedOrigins = [
   "http://localhost:5173",
   "https://nihongo-journey-psi.vercel.app",
-  process.env.FRONTEND_URL,
+  process.env.FRONTEND_URL?.replace(/\/$/, ""),
 ].filter(Boolean);
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+
+      if (
+        allowedOrigins.includes(origin) ||
+        origin.endsWith(".vercel.app")
+      ) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
   })
 );
