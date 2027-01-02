@@ -8,16 +8,16 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   // Check whether user is already logged in
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const response = await fetch(
-          "http://localhost:5000/api/auth/me",
-          {
-            method: "GET",
-            credentials: "include",
-          }
-        );
+const API = import.meta.env.VITE_API_URL;
+useEffect(() => {
+  const checkAuth = async () => {
+    try {
+      const response = await fetch(`${API}/auth/me`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      // Keep your existing response handling below this.
 
         if (!response.ok) {
           setUser(null);

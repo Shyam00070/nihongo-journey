@@ -15,13 +15,11 @@ function Navbar() {
     try {
       setLogoutLoading(true);
 
-      const response = await fetch(
-        "http://localhost:5000/api/auth/logout",
-        {
-          method: "POST",
-          credentials: "include",
-        }
-      );
+    const API = import.meta.env.VITE_API_URL;
+    const response = await fetch(`${API}/auth/logout`, {
+  method: "POST",
+  credentials: "include",
+});
 
       const data = await response.json();
 

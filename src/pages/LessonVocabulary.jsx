@@ -37,15 +37,18 @@ useEffect(() => {
 }, [level, lessonNumber]);
 
   // Fetch previously saved progress
+  const API = import.meta.env.VITE_API_URL;
   useEffect(() => {
-    const fetchProgress = async () => {
-      try {
-        const response = await fetch(
-          `http://localhost:5000/api/progress/${level}`,
-          {
-            credentials: "include",
-          }
-        );
+  const fetchProgress = async () => {
+    try {
+      const response = await fetch(
+        `${API}/progress/${level}`,
+        {
+          credentials: "include",
+        }
+      );
+
+      // Keep your existing response handling here.
 
         if (!response.ok) {
           throw new Error("Unable to fetch progress");
@@ -87,24 +90,22 @@ useEffect(() => {
 
     setError("");
 
-    try {
-      const response = await fetch(
-        "http://localhost:5000/api/progress/item",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            level: level.toUpperCase(),
-            category: "vocabulary",
-            lessonNumber: Number(lessonNumber),
-            itemId: id,
-            status: status,
-          }),
-        }
-      );
+   const API = import.meta.env.VITE_API_URL;
+   try {
+  const response = await fetch(`${API}/progress/item`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify({
+      level: level.toUpperCase(),
+      category: "vocabulary",
+      lessonNumber: Number(lessonNumber),
+      itemId: id,
+      status: status,
+    }),
+  });
 
       const data = await response.json();
 

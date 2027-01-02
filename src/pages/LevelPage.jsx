@@ -17,7 +17,7 @@ import Navbar from "../components/Navbar";
 import { useAuth } from "../context/authContext";
 import levels from "../data/levels";
 
-const API = "http://localhost:5000/api";
+const API = import.meta.env.VITE_API_URL;
 
 const categories = [
   {

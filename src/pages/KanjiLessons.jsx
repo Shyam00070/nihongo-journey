@@ -81,23 +81,21 @@ useEffect(() => {
       setError("");
       setSavingItem(item._id);
 
-      const response = await fetch(
-        "http://localhost:5000/api/progress/item",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            level: level.toUpperCase(),
-            category: "kanji",
-            lessonNumber: Number(lessonNumber),
-            itemId: item._id,
-            status: status,
-          }),
-        }
-      );
+    const API = import.meta.env.VITE_API_URL;
+    const response = await fetch(`${API}/progress/item`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  credentials: "include",
+  body: JSON.stringify({
+    level: level.toUpperCase(),
+    category: "kanji",
+    lessonNumber: Number(lessonNumber),
+    itemId: item._id,
+    status: status,
+  }),
+});
 
       const data = await response.json();
 

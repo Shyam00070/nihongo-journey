@@ -34,14 +34,16 @@ function Signup() {
   };
 
   // Retrieve authenticated user from backend
-  const fetchAuthenticatedUser = async () => {
-    const userResponse = await fetch(
-      "http://localhost:5000/api/auth/me",
-      {
-        method: "GET",
-        credentials: "include",
-      }
-    );
+const API = import.meta.env.VITE_API_URL;
+
+const fetchAuthenticatedUser = async () => {
+  const userResponse = await fetch(`${API}/auth/me`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  // Keep the rest of your existing code unchanged.
+};
 
     const userData = await userResponse.json();
 
@@ -67,18 +69,16 @@ function Signup() {
 
     setLoading(true);
 
-    try {
-      const response = await fetch(
-        "http://localhost:5000/api/auth/signup",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify(formData),
-        }
-      );
+   const API = import.meta.env.VITE_API_URL;
+   try {
+  const response = await fetch(`${API}/auth/signup`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(formData),
+  });
 
       const data = await response.json();
 
@@ -125,17 +125,17 @@ function Signup() {
       const idToken = await result.user.getIdToken();
 
       // Send token to Express backend
-      const response = await fetch(
-        "http://localhost:5000/api/auth/google",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({ idToken }),
-        }
-      );
+   const API = import.meta.env.VITE_API_URL;
+
+   const response = await fetch(`${API}/auth/google`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  credentials: "include",
+  body: JSON.stringify({ idToken }),
+});
+
 
       const data = await response.json();
 
