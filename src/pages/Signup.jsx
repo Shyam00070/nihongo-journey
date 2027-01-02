@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import Google from "../assets/google.png";
 import SakuraParticles from "../components/SakuraParticles";
@@ -45,9 +44,7 @@ function Signup() {
     const userData = await userResponse.json();
 
     if (!userResponse.ok) {
-      throw new Error(
-        userData.message || "Could not retrieve user"
-      );
+      throw new Error(userData.message || "Could not retrieve user");
     }
 
     setUser(userData.user);
@@ -79,9 +76,7 @@ function Signup() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Signup failed"
-        );
+        throw new Error(data.message || "Signup failed");
       }
 
       setMessage("Account created successfully! 🌸");
@@ -97,7 +92,6 @@ function Signup() {
       setTimeout(() => {
         navigate("/login");
       }, 1200);
-
     } catch (error) {
       console.error("Signup error:", error);
       setMessage(error.message || "Signup failed.");
@@ -113,10 +107,7 @@ function Signup() {
 
     try {
       // Open Google account selection
-      const result = await signInWithPopup(
-        auth,
-        googleProvider
-      );
+      const result = await signInWithPopup(auth, googleProvider);
 
       // Get Firebase ID token
       const idToken = await result.user.getIdToken();
@@ -134,9 +125,7 @@ function Signup() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Google signup failed"
-        );
+        throw new Error(data.message || "Google signup failed");
       }
 
       // Retrieve authenticated user
@@ -146,16 +135,13 @@ function Signup() {
 
       // Navigate to homepage
       navigate("/");
-
     } catch (error) {
       console.error("Google signup error:", error);
 
       if (error.code === "auth/popup-closed-by-user") {
         setMessage("Google signup was cancelled.");
       } else {
-        setMessage(
-          error.message || "Google signup failed."
-        );
+        setMessage(error.message || "Google signup failed.");
       }
     } finally {
       setLoading(false);
@@ -168,7 +154,6 @@ function Signup() {
         <SakuraParticles />
 
         <div className="bg-[#FFFFFF] w-lg mb-15 mt-10 p-8 rounded-2xl shadow-lg border border-[#E8E2DA]">
-
           {/* Heading */}
           <div className="p-4 flex flex-col items-center justify-center">
             <h1 className="text-[#292524] text-2xl font-bold font-serif">
@@ -183,12 +168,8 @@ function Signup() {
           {/* Signup Form */}
           <form onSubmit={handleSignup}>
             <div className="flex flex-col gap-2">
-
               {/* Full Name */}
-              <label
-                htmlFor="fullName"
-                className="text-[#756D68] text-sm mt-4"
-              >
+              <label htmlFor="fullName" className="text-[#756D68] text-sm mt-4">
                 Full Name
               </label>
 
@@ -203,10 +184,7 @@ function Signup() {
               />
 
               {/* Email */}
-              <label
-                htmlFor="email"
-                className="text-[#756D68] text-sm mt-4"
-              >
+              <label htmlFor="email" className="text-[#756D68] text-sm mt-4">
                 Email
               </label>
 
@@ -221,10 +199,7 @@ function Signup() {
               />
 
               {/* Password */}
-              <label
-                htmlFor="password"
-                className="text-[#756D68] text-sm mt-4"
-              >
+              <label htmlFor="password" className="text-[#756D68] text-sm mt-4">
                 Password
               </label>
 
@@ -256,20 +231,16 @@ function Signup() {
                 placeholder="🔒 Confirm your Password"
                 className="border border-[#E8E2DA] rounded-md p-2 mt-2 focus:outline-none focus:ring-2 focus:ring-[#B83A3A]"
               />
-
             </div>
 
             {/* Signup Button */}
             <div className="flex flex-col justify-center items-center mt-4">
-
               <button
                 type="submit"
                 disabled={loading}
                 className="w-full cursor-pointer bg-[#B83A3A] text-[#F3D9D7] px-4 py-2 rounded-xl hover:bg-[#F3D9D7] hover:text-[#B83A3A] border border-[#B83A3A] transition-colors duration-300 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {loading
-                  ? "Creating Account..."
-                  : "Create Account"}
+                {loading ? "Creating Account..." : "Create Account"}
               </button>
 
               {/* Message */}
@@ -294,14 +265,11 @@ function Signup() {
                   className="inline-block w-5 h-5 mr-2"
                 />
 
-                {loading
-                  ? "Connecting..."
-                  : "Continue With Google"}
+                {loading ? "Connecting..." : "Continue With Google"}
               </button>
 
               {/* Login Link */}
               <div className="flex justify-center items-center gap-3 mt-4">
-
                 <h1 className="text-[#756D68] text-sm">
                   Already have an account?
                 </h1>
@@ -313,9 +281,7 @@ function Signup() {
                 >
                   Log In
                 </button>
-
               </div>
-
             </div>
           </form>
         </div>
